@@ -5,6 +5,7 @@ import { useMediaQuery } from 'usehooks-ts';
 import Sidebar from "./components/Sidebar";
 import CableFilter from "./components/CableFilter";
 import CableSearch from './components/CableSearch';
+import EarthquakeToggle from './components/EarthquakeToggle';
 
 import IntroModal from "@/components/dialog/Intro";
 import LanguageSelectModal from "@/components/dialog/LanguageSelect";
@@ -26,6 +27,9 @@ function App() {
   const [cableFilter, setCableFilter] = useState<"all" | "normal" | "broken">(
     "all",
   );
+
+  // The earthquake layer starts off.
+  const [showEarthquakes, setShowEarthquakes] = useState(false);
 
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,19 +56,24 @@ function App() {
         cableFilter={cableFilter}
         isolatedCableId={isDesktop ? isolatedCableId : null}
         previewCableId={isDesktop ? previewCableId : null}
+        showEarthquakes={showEarthquakes}
       />
-      <div
-        className="absolute top-[calc(env(safe-area-inset-top)+8px)] z-10 max-md:right-2 md:top-2 md:left-2"
-        data-tour="cable-filter"
-      >
-        <CableFilter
-          cableFilter={cableFilter}
-          setCableFilter={(filter) => {
-            setCableFilter(filter);
-            setIsolatedCableId(null);
-            setPreviewCableId(null);
-            setSearchQuery('');
-          }}
+      <div className="absolute top-[calc(env(safe-area-inset-top)+8px)] z-10 flex flex-col gap-2 max-md:right-2 md:top-2 md:left-2">
+        <div data-tour="cable-filter">
+          <CableFilter
+            cableFilter={cableFilter}
+            setCableFilter={(filter) => {
+              setCableFilter(filter);
+              setIsolatedCableId(null);
+              setPreviewCableId(null);
+              setSearchQuery('');
+            }}
+            t={t}
+          />
+        </div>
+        <EarthquakeToggle
+          showEarthquakes={showEarthquakes}
+          setShowEarthquakes={setShowEarthquakes}
           t={t}
         />
       </div>
@@ -91,7 +100,7 @@ function App() {
       <div className="absolute left-2 z-10 max-md:top-2 md:bottom-2">
         <div className="flex w-max flex-col gap-2 md:flex-col-reverse">
           <OutageCounter />
-          <MapLegend />
+          <MapLegend showEarthquakes={showEarthquakes} />
         </div>
       </div>
       <div
