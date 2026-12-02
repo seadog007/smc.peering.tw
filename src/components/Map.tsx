@@ -6,20 +6,26 @@ import { Map, Source, Layer, Popup } from "@vis.gl/react-maplibre";
 
 import { cableNames, getCableServiceStart } from '@/lib/cable-names';
 import { cablesQueryOptions, isCableSegmentVisible } from '@/lib/cables';
+import { earthquakesQueryOptions } from '@/lib/earthquakes';
 import { incidentsQueryOptions, newestIncidentsFirst } from '@/lib/incidents';
 import {
   BASE_MAP_STYLE,
   CABLE_HIT_LAYER_ID,
   CABLE_LAYERS,
   CABLE_SOURCE_ID,
+  EARTHQUAKE_HIT_LAYER_ID,
+  EARTHQUAKE_SOURCE_ID,
   POINT_HIT_LAYER_ID,
   POINT_LAYERS,
   POINT_SOURCE_ID,
+  getEarthquakeLayers,
 } from '@/lib/map-style';
+import { useFormatDate } from '@/lib/utils';
 
 import type { MapLayerMouseEvent, MapRef } from "@vis.gl/react-maplibre";
 import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import type { CableFilter } from '@/lib/cables';
+import type { EarthquakeProperties, Earthquakes } from '@/lib/earthquakes';
 import {
   getSegmentColor,
   getSegmentStatus,
@@ -72,7 +78,12 @@ interface PointSelection {
   coordinates: [number, number];
 }
 
-type Selection = CableSelection | PointSelection;
+interface EarthquakeSelection extends EarthquakeProperties {
+  kind: "earthquake";
+  coordinates: [number, number];
+}
+
+type Selection = CableSelection | PointSelection | EarthquakeSelection;
 
 interface FeatureRef {
   source: string;
@@ -93,7 +104,9 @@ const LANDING_POINT_FEATURES: Feature<Point, PointProperties>[] = (
   geometry: { type: "Point", coordinates: lp.coordinates },
 }));
 
-const INTERACTIVE_LAYER_IDS = [POINT_HIT_LAYER_ID, CABLE_HIT_LAYER_ID];
+const INTERACTIVE_LAYER_IDS = [POINT_HIT_LAYER_ID, CABLE_HIT_LAYER_ID, EARTHQUAKE_HIT_LAYER_ID];
+
+const NO_EARTHQUAKES: Earthquakes = { type: "FeatureCollection", features: [] };
 
 // Phones report up to 3x; drawing past 2x costs GPU time without a visible gain.
 const PIXEL_RATIO = window.devicePixelRatio > 2 ? 2 : undefined;
@@ -102,14 +115,17 @@ interface MapWithCablesProps {
   cableFilter?: CableFilter;
   isolatedCableId?: string | null;
   previewCableId?: string | null;
+  showEarthquakes?: boolean;
 }
 
 function MapWithCables({
   cableFilter = "all",
   isolatedCableId = null,
   previewCableId = null,
+  showEarthquakes = false,
 }: MapWithCablesProps) {
   const { t } = useTranslation();
+  const { formatDateTime } = useFormatDate();
   const isMobile = useMediaQuery("(max-width: 768px)");
   const mapRef = useRef<MapRef>(null);
   const hoveredRef = useRef<FeatureRef | null>(null);
@@ -121,6 +137,10 @@ function MapWithCables({
   });
 
   const { data: cables } = useQuery(cablesQueryOptions);
+
+  // Fetched the first time the layer is turned on, so visitors who never open it don't download it.
+  const { data: earthquakes } = useQuery({ ...earthquakesQueryOptions, enabled: showEarthquakes });
+  const earthquakeLayers = useMemo(() => getEarthquakeLayers(showEarthquakes), [showEarthquakes]);
 
   const setHovered = useCallback((next: FeatureRef | null) => {
     const map = mapRef.current?.getMap();
@@ -141,6 +161,12 @@ function MapWithCables({
   useEffect(() => {
     if (previewCableId) setHovered(null);
   }, [previewCableId, setHovered]);
+
+  useEffect(() => {
+    if (showEarthquakes) return;
+    setSelection((current) => (current?.kind === "earthquake" ? null : current));
+    if (hoveredRef.current?.source === EARTHQUAKE_SOURCE_ID) setHovered(null);
+  }, [showEarthquakes, setHovered]);
 
   // Status depends only on the data, so it is resolved once per load rather
   // than on every filter, isolation, or preview change.
@@ -228,6 +254,16 @@ function MapWithCables({
       return;
     }
 
+    if (feature.source === EARTHQUAKE_SOURCE_ID && feature.geometry.type === "Point") {
+      const [lng, lat] = feature.geometry.coordinates;
+      setSelection({
+        ...(feature.properties as EarthquakeProperties),
+        kind: "earthquake",
+        coordinates: [lng, lat],
+      });
+      return;
+    }
+
     const cable = feature.properties as CableProperties;
     setSelection({
       kind: "cable",
@@ -272,6 +308,11 @@ function MapWithCables({
       onMouseLeave={handleMouseLeave}
       onClick={handleClick}
     >
+      {/* Before the cables, so the circles draw under them. */}
+      <Source id={EARTHQUAKE_SOURCE_ID} type="geojson" data={earthquakes ?? NO_EARTHQUAKES} promoteId="id">
+        {earthquakeLayers.map((layer) => <Layer key={layer.id} {...layer} />)}
+      </Source>
+
       <Source id={CABLE_SOURCE_ID} type="geojson" data={cableData} promoteId="cableId">
         {CABLE_LAYERS.map((layer) => <Layer key={layer.id} {...layer} />)}
       </Source>
@@ -364,7 +405,55 @@ function MapWithCables({
         </Popup>
       )}
 
-      {selection && selection.kind !== "cable" && (
+      {selection?.kind === "earthquake" && (
+        <Popup
+          longitude={selection.coordinates[0]}
+          latitude={selection.coordinates[1]}
+          onClose={() => setSelection(null)}
+          closeButton={true}
+          closeOnClick={false}
+          maxWidth="260px"
+          offset={6}
+        >
+          <div className="px-3 py-2">
+            <h3 className="m-0 pr-5 text-sm leading-snug font-semibold break-words text-gray-700">
+              {t('earthquakePopup.title', { magnitude: selection.mag.toFixed(1) })}
+            </h3>
+            <dl className="mt-2 space-y-1 border-t border-gray-300 pt-2 text-xs wrap-anywhere">
+              <div>
+                <dt className="text-gray-500">{t('earthquakePopup.time')}</dt>
+                <dd className="text-gray-700">
+                  <time dateTime={new Date(selection.time).toISOString()}>
+                    {formatDateTime(new Date(selection.time))}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-500">{t('earthquakePopup.depth')}</dt>
+                <dd className="text-gray-700">
+                  {t('earthquakePopup.depthValue', { depth: selection.depth })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-gray-500">{t('earthquakePopup.place')}</dt>
+                <dd className="text-gray-700">{selection.place}</dd>
+              </div>
+            </dl>
+            <a
+              href={selection.url}
+              target="_blank"
+              rel="noreferrer"
+              // The global link style is white, for the dark panels.
+              className="mt-2 inline-block text-xs !text-blue-600"
+            >
+              {t('earthquakePopup.source')}
+            </a>
+            <CoordinateLine coordinates={selection.coordinates} />
+          </div>
+        </Popup>
+      )}
+
+      {(selection?.kind === "landing" || selection?.kind === "equipment") && (
         <Popup
           longitude={selection.coordinates[0]}
           latitude={selection.coordinates[1]}

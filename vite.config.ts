@@ -18,6 +18,11 @@ export default defineConfig({
         target: 'http://localhost:5173',
         rewrite: (path) => path.replace(/^\/data/, '/src/data'),
       },
+      // Built by the update-incidents workflow, so development reads the live copy.
+      '/data/earthquakes.json': {
+        target: 'https://smc.peering.tw',
+        changeOrigin: true,
+      },
     },
   },
 });

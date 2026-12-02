@@ -142,6 +142,14 @@
     "notProvided": "未提供",
     "segmentId": "區段 ID"
   },
+  "earthquakePopup": {
+    "title": "規模 {{magnitude}} 地震",
+    "time": "時間",
+    "depth": "深度",
+    "depthValue": "{{depth}} 公里",
+    "place": "位置（USGS）",
+    "source": "USGS 事件頁面"
+  },
   "cableSearch": {
     "label": "搜尋海纜",
     "placeholder": "搜尋海纜、國家…",
@@ -164,6 +172,10 @@
     "normal": "正常",
     "broken": "斷線"
   },
+  "earthquakes": {
+    "show": "顯示地震（規模 4 以上，近一年）",
+    "hide": "隱藏地震"
+  },
   "legend": {
     "title": "地圖說明",
     "items": {
@@ -174,6 +186,12 @@
       "building": "黑色虛線：建設中區段",
       "landingPoint": "上陸點",
       "equipment": "設備"
+    },
+    "earthquakes": {
+      "title": "近一年地震（規模 4 以上）",
+      "under30": "深度 30 公里內",
+      "from30To70": "深度 30–70 公里",
+      "from70": "深度 70 公里以上"
     }
   },
   "warning": {

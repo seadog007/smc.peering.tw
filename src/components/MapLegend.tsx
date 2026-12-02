@@ -4,6 +4,8 @@ import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 
+import { EARTHQUAKE_DEPTH_BANDS } from "@/lib/earthquakes";
+
 interface CableWithEquipment {
   equipments?: unknown[];
 }
@@ -56,7 +58,18 @@ const legendItems = [
   },
 ] as const;
 
-function MapLegend() {
+/** Circle diameters at the default zoom, matching the earthquake layer's radius. */
+const earthquakeSizes = [
+  { magnitude: 4, size: 6 },
+  { magnitude: 5, size: 12 },
+  { magnitude: 6, size: 20 },
+] as const;
+
+interface MapLegendProps {
+  showEarthquakes?: boolean;
+}
+
+function MapLegend({ showEarthquakes = false }: MapLegendProps) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const isCollapsed = collapsed;
@@ -157,6 +170,35 @@ function MapLegend() {
                     </span>
                   </div>
                 ))}
+                {showEarthquakes && (
+                  <div className="mt-0.5 flex flex-col gap-1.5 border-t border-white/10 pt-1.5 text-xs">
+                    <p className="text-white/80">{t("legend.earthquakes.title")}</p>
+                    <div className="flex items-end gap-3">
+                      {earthquakeSizes.map(({ magnitude, size }) => (
+                        <span key={magnitude} className="flex items-center gap-1 text-white/80">
+                          <span
+                            className="block rounded-full border border-white/70 bg-white/30"
+                            style={{ width: size, height: size }}
+                          />
+                          {`M${magnitude}`}
+                        </span>
+                      ))}
+                    </div>
+                    {EARTHQUAKE_DEPTH_BANDS.map((band) => (
+                      <div key={band.key} className="flex items-center gap-2">
+                        <span className="flex w-7 shrink-0 items-center justify-center">
+                          <span
+                            className="block size-3 rounded-full"
+                            style={{ backgroundColor: band.color }}
+                          />
+                        </span>
+                        <span className="min-w-0 break-words text-white/80">
+                          {t(`legend.earthquakes.${band.key}`)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

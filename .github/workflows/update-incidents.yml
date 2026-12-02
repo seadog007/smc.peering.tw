@@ -33,20 +33,27 @@ jobs:
       - name: Generate incidents.json
         run: python convert_incidents.py
 
+      # If USGS is down, keep the earthquakes already on gh-pages and still update incidents.
+      - name: Generate earthquakes.json
+        continue-on-error: true
+        run: python convert_earthquakes.py
+
       - name: Setup gh-pages branch
         run: |
           git fetch origin gh-pages || git checkout --orphan gh-pages
           git checkout gh-pages || git checkout -b gh-pages
           git pull origin gh-pages || true
 
-      - name: Update incidents.json
+      - name: Update incidents.json and earthquakes.json
         run: |
           mkdir -p data
           mv incidents.json data/incidents.json
+          if [ -f earthquakes.json ]; then mv earthquakes.json data/earthquakes.json; fi
 
       - name: Commit and push if changed
         run: |
           git config --local user.email "007seadog@gmail.com"
           git config --local user.name "seadog007 with GitHub Action"
           git add data/incidents.json
+          if [ -f data/earthquakes.json ]; then git add data/earthquakes.json; fi
           git diff --quiet && git diff --staged --quiet || (git commit -m "Update incidents data" && git push origin gh-pages) 

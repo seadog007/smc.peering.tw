@@ -12,6 +12,7 @@ An interactive map application that displays the status and historical incidents
 - **Intro Screen**: Show an introduction screen on first visit
 - **Responsive Design**: Optimized for desktop, tablet, and mobile devices
 - **Incident Tracking**: Detailed information about cable incidents including start time, estimated repair time, and resolution status
+- **Earthquake Layer**: Optionally show the past year's M4+ earthquakes around Taiwan, sized by magnitude and coloured by depth
 
 ## Getting Started
 
@@ -58,6 +59,8 @@ The built files will be in the `dist` directory.
 The application uses data from https://github.com/seadog007/tw-submarine-cable
 
 Data is automatically updated and converted to static format using GitHub Actions.
+
+Earthquakes come from the [USGS earthquake catalogue](https://earthquake.usgs.gov/fdsnws/event/1/). The same workflow runs `convert_earthquakes.py` to write `data/earthquakes.json`; the development server reads that file from the live site.
 
 ## Data Format
 #### src/data/landing-points.json

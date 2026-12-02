@@ -142,6 +142,14 @@
     "notProvided": "Not provided",
     "segmentId": "Segment ID"
   },
+  "earthquakePopup": {
+    "title": "M{{magnitude}} earthquake",
+    "time": "Time",
+    "depth": "Depth",
+    "depthValue": "{{depth}} km",
+    "place": "Location (USGS)",
+    "source": "USGS event page"
+  },
   "cableSearch": {
     "label": "Search cables",
     "placeholder": "Search cables, countries…",
@@ -165,6 +173,10 @@
     "normal": "Normal",
     "broken": "Broken"
   },
+  "earthquakes": {
+    "show": "Show earthquakes (M4+, past year)",
+    "hide": "Hide earthquakes"
+  },
   "legend": {
     "title": "Map Legend",
     "items": {
@@ -175,6 +187,12 @@
       "building": "Black dashed: Building Segment",
       "landingPoint": "Landing point",
       "equipment": "Equipment"
+    },
+    "earthquakes": {
+      "title": "Earthquakes, past year, M4+",
+      "under30": "Under 30 km deep",
+      "from30To70": "30–70 km deep",
+      "from70": "70 km deep or more"
     }
   },
   "warning": {

@@ -1,3 +1,5 @@
+import { EARTHQUAKE_DEPTH_BANDS, EARTHQUAKE_DEPTH_LIMITS } from '@/lib/earthquakes';
+
 import type { LayerProps } from '@vis.gl/react-maplibre';
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 
@@ -9,9 +11,11 @@ const MAP_LAND = '#3F4045';
 
 export const CABLE_SOURCE_ID = 'cables';
 export const POINT_SOURCE_ID = 'points';
+export const EARTHQUAKE_SOURCE_ID = 'earthquakes';
 
 export const CABLE_HIT_LAYER_ID = 'cables-hit';
 export const POINT_HIT_LAYER_ID = 'points-hit';
+export const EARTHQUAKE_HIT_LAYER_ID = 'earthquakes-hit';
 
 /**
  * ExpTech base map with the palette and layer order shared by DPIP and TREM-Lite:
@@ -214,3 +218,57 @@ export const POINT_LAYERS: LayerProps[] = [
     },
   },
 ];
+
+/** Radius at the default zoom by magnitude: an M4 is a dot, an M7 covers a strait. */
+const EARTHQUAKE_RADIUS: ExpressionSpecification = [
+  'interpolate', ['linear'], ['get', 'mag'],
+  4, 3,
+  5, 6,
+  6, 10,
+  7, 16,
+];
+const EARTHQUAKE_COLOR: ExpressionSpecification = [
+  'step', ['get', 'depth'],
+  EARTHQUAKE_DEPTH_BANDS[0].color,
+  EARTHQUAKE_DEPTH_LIMITS[0], EARTHQUAKE_DEPTH_BANDS[1].color,
+  EARTHQUAKE_DEPTH_LIMITS[1], EARTHQUAKE_DEPTH_BANDS[2].color,
+];
+
+/**
+ * Earthquake layers. Rendered inside the `earthquakes` GeoJSON source, which
+ * is added before the cables so the circles stay under them. The layers stay
+ * on the map and are hidden with `visibility`, which keeps that order.
+ */
+export function getEarthquakeLayers(visible: boolean): LayerProps[] {
+  const visibility = visible ? 'visible' : 'none';
+  return [
+    {
+      id: 'earthquakes-layer',
+      type: 'circle',
+      layout: {
+        visibility,
+        // Larger events draw first, so smaller ones on top of them stay visible.
+        'circle-sort-key': ['-', ['get', 'mag']],
+      },
+      paint: {
+        'circle-color': EARTHQUAKE_COLOR,
+        'circle-opacity': 0.45,
+        'circle-radius': byZoom(EARTHQUAKE_RADIUS),
+        'circle-stroke-color': ['case', HOVERED, '#ffffff', EARTHQUAKE_COLOR],
+        'circle-stroke-width': ['case', HOVERED, 2, 1],
+        'circle-stroke-opacity': 0.9,
+      },
+    },
+    {
+      // Invisible tap target, so an M4 dot can still be tapped on a phone.
+      id: EARTHQUAKE_HIT_LAYER_ID,
+      type: 'circle',
+      layout: { visibility },
+      paint: {
+        'circle-color': '#000000',
+        'circle-radius': byZoom(['max', EARTHQUAKE_RADIUS, 7]),
+        'circle-opacity': 0,
+      },
+    },
+  ];
+}
