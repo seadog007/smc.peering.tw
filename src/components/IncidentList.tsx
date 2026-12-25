@@ -80,6 +80,7 @@ export default function IncidentList({
 
   return (
     <div className="flex flex-col divide-y text-sm tracking-tight">
+      <p className="pb-2 text-xs text-white/50">{t("common.taipeiTime")}</p>
       {filteredIncidents?.map((incident, index) => {
         const isHistorical = showHistorical;
         const status = incident.status;

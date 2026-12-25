@@ -20,6 +20,7 @@
     "daysAfter": "days away",
     "unknown": "Unknown",
     "days": "days",
+    "taipeiTime": "Times are in Taipei time (UTC+8)",
     "total": "Total",
     "affected": "Affected",
     "outageStatus": "International Connectivity",
