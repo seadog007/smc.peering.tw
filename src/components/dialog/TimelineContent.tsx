@@ -5,6 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { startOfTaipeiDay } from "@/lib/taipei-time";
 import { useFormatDate } from "@/lib/utils";
 
 interface Cable {
@@ -56,10 +57,6 @@ interface CableTimeline {
   points: TimelinePoint[];
   uptimePercent: number;
   latestStatus: TimelineStatus;
-}
-
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function clampDate(date: Date, min: Date, max: Date) {
@@ -237,7 +234,8 @@ function createTimelinePoints(
     }));
 
   const startRangeMs = startDate.getTime();
-  const start = startOfDay(startDate).getTime();
+  // Cut buckets at Taipei midnight so they match the dates shown in the tooltips.
+  const start = startOfTaipeiDay(startRangeMs);
   const endRangeMs = endDate.getTime();
   const totalDays = Math.ceil((endRangeMs - start) / DAY_IN_MS);
   const useWeeklyBuckets = totalDays > 90;
@@ -517,6 +515,7 @@ export default function UptimeTimeline({
 
   return (
     <div className="w-full divide-y">
+      <p className="pb-2 text-xs text-white/50">{t("common.taipeiTime")}</p>
       {cables.map((cable) => {
         const timeline = timelineByCable[cable.id];
         const points = timeline?.points ?? fallbackPoints;

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test:statistics": "node --test tests/annual-statistics.test.mjs",
+    "test:time": "node --test tests/taipei-time.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
